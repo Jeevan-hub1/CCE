@@ -2,7 +2,8 @@
 
 AutoSEO Publisher is a powerful web application built with Next.js and Firebase that leverages generative AI to create, analyze, and manage SEO-optimized content. It provides a seamless workflow from content generation to publishing, designed for content creators, marketers, and SEO specialists.
 
-![AutoSEO Dashboard Screenshot](https://placehold.co/800x400?text=AutoSEO+App+Screenshot)
+![AutoSEO Dashboard Screenshot](![Uploading image.png…]()
+)
 
 ## ✨ Key Features
 
