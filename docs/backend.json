@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AutoSEO Publisher application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "wordpressUserId": {
+          "type": "string",
+          "description": "Reference to WordPress User. (Relationship: User 1:1 WordPressUser)"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "SeoPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SeoPost",
+      "type": "object",
+      "description": "Represents an SEO-optimized post generated and published by the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SEO post."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N SeoPost)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the SEO post."
+        },
+        "content": {
+          "type": "string",
+          "description": "The SEO optimized content of the post."
+        },
+        "keywords": {
+          "type": "string",
+          "description": "Comma separated values representing the target keywords used to generate the content."
+        },
+        "perplexityQuery": {
+          "type": "string",
+          "description": "The prompt used to generate the content with Perplexity."
+        },
+        "seoScore": {
+          "type": "number",
+          "description": "SEO effectiveness score of the post."
+        },
+        "publishedDate": {
+          "type": "string",
+          "description": "Date and time when the post was published.",
+          "format": "date-time"
+        },
+        "wordpressPostId": {
+          "type": "string",
+          "description": "Reference to Wordpress Post. (Relationship: SeoPost 1:1 WordpressPost)",
+          "format": "string"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "content",
+        "keywords",
+        "perplexityQuery"
+      ]
+    },
+    "InternalLink": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InternalLink",
+      "type": "object",
+      "description": "Represents an internal link within the SEO content.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the internal link."
+        },
+        "seoPostId": {
+          "type": "string",
+          "description": "Reference to SeoPost. (Relationship: SeoPost 1:N InternalLink)"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the internal link.",
+          "format": "uri"
+        },
+        "anchorText": {
+          "type": "string",
+          "description": "Anchor text used for the internal link."
+        }
+      },
+      "required": [
+        "id",
+        "seoPostId",
+        "url",
+        "anchorText"
+      ]
+    },
+    "WordPressPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WordPressPost",
+      "type": "object",
+      "description": "Represents a post published on WordPress.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WordPress post."
+        },
+        "postId": {
+          "type": "string",
+          "description": "The ID of the post after successfully posting to WordPress."
+        },
+        "status": {
+          "type": "string",
+          "description": "Publish status of the post."
+        }
+      },
+      "required": [
+        "id",
+        "postId"
+      ]
+    },
+    "WordPressUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WordPressUser",
+      "type": "object",
+      "description": "Represents the user information on wordpress",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WordPress user."
+        },
+        "userName": {
+          "type": "string",
+          "description": "The WordPress username."
+        }
+      },
+      "required": [
+        "id",
+        "userName"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Uses path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/seo_posts/{seoPostId}",
+        "definition": {
+          "entityName": "SeoPost",
+          "schema": {
+            "$ref": "#/backend/entities/SeoPost"
+          },
+          "description": "Stores SEO posts owned by a specific user. Uses path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "seoPostId",
+              "description": "The unique identifier for the SEO post."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/seo_posts/{seoPostId}/internal_links/{internalLinkId}",
+        "definition": {
+          "entityName": "InternalLink",
+          "schema": {
+            "$ref": "#/backend/entities/InternalLink"
+          },
+          "description": "Stores internal links associated with a specific SEO post. Uses hierarchical path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "seoPostId",
+              "description": "The unique identifier for the SEO post."
+            },
+            {
+              "name": "internalLinkId",
+              "description": "The unique identifier for the internal link."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/wordpress_posts/{wordPressPostId}",
+        "definition": {
+          "entityName": "WordPressPost",
+          "schema": {
+            "$ref": "#/backend/entities/WordPressPost"
+          },
+          "description": "Stores data related to posts published on WordPress.",
+          "params": [
+            {
+              "name": "wordPressPostId",
+              "description": "The unique identifier for the WordPress post."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/wordpress_users/{wordPressUserId}",
+        "definition": {
+          "entityName": "WordPressUser",
+          "schema": {
+            "$ref": "#/backend/entities/WordPressUser"
+          },
+          "description": "Stores user information from WordPress.",
+          "params": [
+            {
+              "name": "wordPressUserId",
+              "description": "The unique identifier for the WordPress user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data is stored under `/users/{userId}`, providing a simple path-based ownership model. SEO posts, owned by users, are stored under `/users/{userId}/seo_posts/{seoPostId}` to maintain a clear hierarchy and ownership. Internal links related to these SEO posts are nested further under `/users/{userId}/seo_posts/{seoPostId}/internal_links/{internalLinkId}`. WordPress posts are stored under `/wordpress_posts/{wordPressPostId}`, but also linked inside the `seo_posts` collection via the `wordpressPostId` property, enabling direct access to WordPressPost from an SeoPost. WordPressUser information is stored under `/wordpress_users/{wordPressUserId}`. This structure facilitates easy querying of SEO posts and their associated internal links for a specific user. Authorization independence is achieved because access control can be implemented based on the user ID in the path, eliminating the need for complex `get()` calls to parent documents. List operations are secured by scoping collections appropriately (e.g., listing only SEO posts belonging to the authenticated user)."
+  }
+}

@@ -1,0 +1,133 @@
+/**
+ * @file Firebase Security Rules for AutoSEO Publisher
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles, SEO posts, and internal links.
+ * Only the authenticated user can read, create, update, or delete their own data.
+ * WordPress posts and WordPress user data have open read access, but write access is forbidden to client.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles, secured by path-based ownership.
+ * - /users/{userId}/seo_posts/{seoPostId}: Stores SEO posts owned by a user, secured by path-based ownership.
+ * - /users/{userId}/seo_posts/{seoPostId}/internal_links/{internalLinkId}: Stores internal links, secured by hierarchical path-based ownership.
+ * - /wordpress_posts/{wordPressPostId}: Stores WordPress posts. Public read, no client writes.
+ * - /wordpress_users/{wordPressUserId}: Stores WordPress user data. Public read, no client writes.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed.
+ * - Read-only collections for WordPress data are used to allow public data consumption.
+ * - Data consistency is enforced between the path and the document's internal fields for user-owned data.
+ *
+ * Denormalization for Authorization:
+ *  The rules rely on path-based ownership, which avoids the need for additional `get()` calls. The userID is embedded in the path itself, so data is secured implicitly.
+ *
+ * Structural Segregation:
+ *  WordPress data is stored in separate collections (`/wordpress_posts` and `/wordpress_users`) to isolate public data from private user data.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Enforces user-ownership for user profiles.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user with matching userId can create their profile.
+     * @allow (get, update, delete) - Authenticated user with matching userId can get, update, or delete their profile.
+     * @deny (create) - Authenticated user cannot create a profile with a different userId.
+     * @deny (update, delete) - Authenticated user cannot update or delete a profile with a different userId.
+     * @deny (list) - Listing all users is not allowed.
+     * @principle Enforces document ownership for all operations. Validates userId on create.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for SEO posts.
+     * @path /users/{userId}/seo_posts/{seoPostId}
+     * @allow (create) - Authenticated user with matching userId can create SEO posts under their profile.
+     * @allow (get, update, delete) - Authenticated user with matching userId can get, update, or delete their SEO posts.
+     * @deny (create) - Authenticated user cannot create SEO posts under a different userId.
+     * @deny (update, delete) - Authenticated user cannot update or delete SEO posts under a different userId.
+     * @allow (list) - Authenticated user with matching userId can list their own SEO posts.
+     * @principle Enforces document ownership for all operations. Validates userId on create.
+     */
+    match /users/{userId}/seo_posts/{seoPostId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for internal links within SEO posts.
+     * @path /users/{userId}/seo_posts/{seoPostId}/internal_links/{internalLinkId}
+     * @allow (create) - Authenticated user with matching userId can create internal links under their SEO posts.
+     * @allow (get, update, delete) - Authenticated user with matching userId can get, update, or delete their internal links.
+     * @deny (create) - Authenticated user cannot create internal links under a different userId.
+     * @deny (update, delete) - Authenticated user cannot update or delete internal links under a different userId.
+     * @allow (list) - Authenticated user with matching userId can list their own internal links.
+     * @principle Enforces hierarchical document ownership for all operations. Validates userId on create.
+     */
+    match /users/{userId}/seo_posts/{seoPostId}/internal_links/{internalLinkId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.seoPostId == seoPostId;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows public read access to WordPress posts, but restricts write access to the server only.
+     * @path /wordpress_posts/{wordPressPostId}
+     * @allow (get, list) - Any user can read WordPress posts.
+     * @deny (create, update, delete) - No client-side write operations are allowed.
+     * @principle Provides public read access to WordPress posts.
+     */
+    match /wordpress_posts/{wordPressPostId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to WordPress user data, but restricts write access to the server only.
+     * @path /wordpress_users/{wordPressUserId}
+     * @allow (get, list) - Any user can read WordPress user data.
+     * @deny (create, update, delete) - No client-side write operations are allowed.
+     * @principle Provides public read access to WordPress user data.
+     */
+    match /wordpress_users/{wordPressUserId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+  }
+}
